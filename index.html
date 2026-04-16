@@ -1,0 +1,2341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LLM Foundations — KK's Learning Hub</title>
+<!-- v2: added Lesson 06 AI Agent Systems -->
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f5f4f0;
+  --sidebar-bg: #1a1a24;
+  --surface: #ffffff;
+  --surface2: #f0efe9;
+  --border: #e2e0d8;
+  --border-dark: rgba(255,255,255,0.08);
+  --accent: #5b50e8;
+  --accent-light: #ede9ff;
+  --accent2: #e85b50;
+  --accent3: #22c55e;
+  --accent4: #f59e0b;
+  --text: #1a1924;
+  --text-inv: #f0efe9;
+  --muted: #8b8a99;
+  --muted-inv: #6b6a80;
+  --mono: 'IBM Plex Mono', monospace;
+  --sans: 'DM Sans', sans-serif;
+  --sidebar-w: 280px;
+  --header-h: 56px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ═══════════════════════════════════
+   TOP BAR
+═══════════════════════════════════ */
+#topbar {
+  height: var(--header-h);
+  background: var(--sidebar-bg);
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  gap: 16px;
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 200;
+  border-bottom: 1px solid var(--border-dark);
+}
+
+.topbar-logo {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-inv);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.topbar-logo span { color: var(--accent); }
+
+.topbar-center {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.xp-bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--border-dark);
+  border-radius: 20px;
+  padding: 5px 14px;
+}
+
+.xp-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--accent4);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+
+.xp-track {
+  width: 120px;
+  height: 4px;
+  background: rgba(255,255,255,0.1);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.xp-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent4), #fbbf24);
+  border-radius: 2px;
+  transition: width 0.6s cubic-bezier(0.34,1.56,0.64,1);
+}
+
+.xp-num {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted-inv);
+}
+
+.streak-badge {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(245,158,11,0.1);
+  border: 1px solid rgba(245,158,11,0.2);
+  border-radius: 20px;
+  padding: 4px 10px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--accent4);
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mode-btn {
+  background: rgba(255,255,255,0.06);
+  border: 1px solid var(--border-dark);
+  color: var(--muted-inv);
+  padding: 5px 12px;
+  border-radius: 6px;
+  font-family: var(--mono);
+  font-size: 10px;
+  cursor: pointer;
+  transition: all 0.15s;
+  letter-spacing: 0.05em;
+}
+
+.mode-btn:hover, .mode-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+
+/* ═══════════════════════════════════
+   LAYOUT
+═══════════════════════════════════ */
+#app {
+  display: flex;
+  margin-top: var(--header-h);
+  min-height: calc(100vh - var(--header-h));
+}
+
+/* ═══════════════════════════════════
+   SIDEBAR
+═══════════════════════════════════ */
+#sidebar {
+  width: var(--sidebar-w);
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--border-dark);
+  position: fixed;
+  top: var(--header-h);
+  left: 0;
+  bottom: 0;
+  overflow-y: auto;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar-section {
+  padding: 20px 16px 8px;
+}
+
+.sidebar-section-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--muted-inv);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+  padding: 0 8px;
+}
+
+.course-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s;
+  margin-bottom: 2px;
+  position: relative;
+}
+
+.course-item:hover { background: rgba(255,255,255,0.05); }
+.course-item.active { background: rgba(91,80,232,0.15); }
+.course-item.active::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 20%; bottom: 20%;
+  width: 2px;
+  background: var(--accent);
+  border-radius: 0 2px 2px 0;
+}
+
+.course-item.locked { opacity: 0.4; cursor: not-allowed; }
+
+.lesson-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  flex-shrink: 0;
+  border: 1px solid transparent;
+}
+
+.lesson-icon.done {
+  background: rgba(34,197,94,0.15);
+  border-color: rgba(34,197,94,0.25);
+  color: var(--accent3);
+  font-size: 12px;
+}
+
+.lesson-icon.active {
+  background: rgba(91,80,232,0.2);
+  border-color: rgba(91,80,232,0.35);
+}
+
+.lesson-icon.locked {
+  background: rgba(255,255,255,0.04);
+  border-color: var(--border-dark);
+  color: var(--muted-inv);
+}
+
+.lesson-icon.todo {
+  background: rgba(255,255,255,0.06);
+  border-color: var(--border-dark);
+}
+
+.lesson-meta { flex: 1; min-width: 0; }
+
+.lesson-title {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-inv);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.3;
+}
+
+.lesson-sub {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--muted-inv);
+  margin-top: 2px;
+}
+
+.lesson-xp {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--accent4);
+  flex-shrink: 0;
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  padding: 16px;
+  border-top: 1px solid var(--border-dark);
+}
+
+.overall-progress {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted-inv);
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+}
+
+.overall-track {
+  height: 3px;
+  background: rgba(255,255,255,0.08);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.overall-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 2px;
+  transition: width 0.5s ease;
+}
+
+/* ═══════════════════════════════════
+   MAIN CONTENT
+═══════════════════════════════════ */
+#content {
+  margin-left: var(--sidebar-w);
+  flex: 1;
+  min-height: 100%;
+}
+
+/* ═══════════════════════════════════
+   VIEWS (shown/hidden)
+═══════════════════════════════════ */
+.view { display: none; }
+.view.active { display: block; }
+
+/* ─── DASHBOARD VIEW ─── */
+#view-dashboard {
+  padding: 40px;
+  max-width: 900px;
+}
+
+.dash-welcome {
+  margin-bottom: 36px;
+}
+
+.dash-greeting {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin-bottom: 6px;
+}
+
+.dash-greeting span { color: var(--accent); }
+
+.dash-sub {
+  font-size: 14px;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.stat-cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 32px;
+}
+
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px 18px;
+}
+
+.stat-card-val {
+  font-family: var(--mono);
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--accent);
+  line-height: 1;
+  margin-bottom: 5px;
+}
+
+.stat-card-label {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.dash-section-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 14px;
+  letter-spacing: -0.01em;
+}
+
+.lesson-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px;
+  margin-bottom: 32px;
+}
+
+.lesson-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+
+.lesson-card::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: var(--card-color, var(--accent));
+  opacity: 0.7;
+}
+
+.lesson-card:hover {
+  border-color: var(--card-color, var(--accent));
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.06);
+}
+
+.lesson-card.completed { opacity: 0.75; }
+.lesson-card.completed::after { background: var(--accent3); }
+
+.lc-num {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  margin-bottom: 10px;
+  letter-spacing: 0.08em;
+}
+
+.lc-title {
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 6px;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.lc-desc {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+  margin-bottom: 14px;
+  font-weight: 400;
+}
+
+.lc-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.lc-xp {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--accent4);
+  background: rgba(245,158,11,0.08);
+  border: 1px solid rgba(245,158,11,0.15);
+  padding: 3px 8px;
+  border-radius: 4px;
+}
+
+.lc-status {
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.lc-status.done { color: var(--accent3); }
+
+.start-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--accent);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 9px 20px;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: var(--sans);
+  cursor: pointer;
+  transition: all 0.15s;
+  letter-spacing: -0.01em;
+}
+
+.start-btn:hover { background: #4a40d4; transform: translateY(-1px); }
+
+/* ─── LESSON VIEW ─── */
+#view-lesson {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - var(--header-h));
+}
+
+.lesson-topbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 40px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  position: sticky;
+  top: var(--header-h);
+  z-index: 50;
+}
+
+.back-btn {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  cursor: pointer;
+  font-family: var(--sans);
+  transition: all 0.15s;
+}
+
+.back-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+.lesson-progress-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.lesson-progress-track {
+  flex: 1;
+  height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+  max-width: 300px;
+}
+
+.lesson-progress-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 2px;
+  transition: width 0.4s ease;
+}
+
+.lesson-progress-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.lesson-body {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 48px 40px;
+  width: 100%;
+}
+
+.lesson-eyebrow {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--accent);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+
+.lesson-h1 {
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  margin-bottom: 8px;
+}
+
+.lesson-tagline {
+  font-size: 15px;
+  color: var(--muted);
+  line-height: 1.6;
+  margin-bottom: 40px;
+  font-weight: 400;
+}
+
+/* Lesson content blocks */
+.lesson-content h2 {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin: 36px 0 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.lesson-content h2:first-child { border-top: none; margin-top: 0; }
+
+.lesson-content p {
+  font-size: 15px;
+  line-height: 1.75;
+  color: var(--text);
+  margin-bottom: 14px;
+  font-weight: 400;
+}
+
+.lesson-content ul {
+  margin: 0 0 14px 0;
+  padding-left: 20px;
+}
+
+.lesson-content ul li {
+  font-size: 15px;
+  line-height: 1.75;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+
+.callout {
+  background: var(--accent-light);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 10px 10px 0;
+  padding: 16px 20px;
+  margin: 20px 0;
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.callout.green { background: #dcfce7; border-left-color: var(--accent3); }
+.callout.amber { background: #fef3c7; border-left-color: var(--accent4); }
+.callout.red   { background: #fee2e2; border-left-color: var(--accent2); }
+
+.callout strong { font-weight: 600; }
+
+.stat-row-inline {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 20px 0;
+}
+
+.stat-inline {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 16px;
+}
+
+.stat-inline-val {
+  font-family: var(--mono);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--accent);
+  line-height: 1;
+  margin-bottom: 3px;
+}
+
+.stat-inline-label { font-size: 11px; color: var(--muted); }
+
+.diagram-block {
+  background: #1a1a24;
+  border-radius: 12px;
+  padding: 24px;
+  margin: 20px 0;
+  color: var(--text-inv);
+}
+
+.diagram-block .dtitle {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--muted-inv);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  margin-bottom: 18px;
+}
+
+.chip-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.chip {
+  background: rgba(245,158,11,0.1);
+  border: 1px solid rgba(245,158,11,0.25);
+  border-radius: 7px;
+  padding: 10px 6px;
+  text-align: center;
+}
+
+.chip-name { font-family: var(--mono); font-size: 9px; color: #f59e0b; font-weight: 600; }
+.chip-sub  { font-family: var(--mono); font-size: 8px; color: var(--muted-inv); margin-top: 2px; }
+
+.nvlink-bar {
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 9px;
+  color: rgba(232,91,80,0.7);
+  padding: 6px 0;
+  letter-spacing: 0.05em;
+}
+
+.flow-row-inline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 16px 0;
+}
+
+.flow-chip {
+  padding: 7px 14px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 500;
+  border: 1px solid transparent;
+}
+
+.flow-chip.blue   { background: var(--accent-light); color: var(--accent); border-color: rgba(91,80,232,0.2); }
+.flow-chip.green  { background: #dcfce7; color: #16a34a; border-color: rgba(34,197,94,0.2); }
+.flow-chip.amber  { background: #fef3c7; color: #b45309; border-color: rgba(245,158,11,0.2); }
+.flow-chip.purple { background: #f5f3ff; color: #7c3aed; border-color: rgba(124,58,237,0.2); }
+.flow-arrow { color: var(--muted); font-size: 14px; }
+
+.token-example {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px 20px;
+  margin: 16px 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.tok { background: var(--accent-light); color: var(--accent); border: 1px solid rgba(91,80,232,0.2); border-radius: 5px; padding: 4px 10px; font-family: var(--mono); font-size: 12px; }
+.tok-id { background: #dcfce7; color: #16a34a; border: 1px solid rgba(34,197,94,0.2); border-radius: 5px; padding: 4px 10px; font-family: var(--mono); font-size: 11px; }
+.tok-sep { color: var(--muted); font-size: 13px; }
+
+.aisle-diagram {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 16px 0;
+}
+
+.aisle {
+  flex: 1;
+  border-radius: 7px;
+  padding: 12px 8px;
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+
+.aisle.cold { background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.2); color: #16a34a; }
+.aisle.hot  { background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.2); color: #b45309; }
+.rack-vis {
+  width: 36px;
+  background: rgba(91,80,232,0.08);
+  border: 1px solid rgba(91,80,232,0.2);
+  border-radius: 5px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rack-led {
+  height: 3px;
+  border-radius: 1px;
+  animation: blink 2s ease-in-out infinite;
+}
+
+@keyframes blink { 0%,100%{opacity:1}50%{opacity:.3} }
+
+.journey-steps {
+  margin: 20px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.jstep {
+  display: flex;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.jstep:last-child { border-bottom: none; }
+
+.jstep-num {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--accent-light);
+  border: 1px solid rgba(91,80,232,0.25);
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.jstep-title { font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+.jstep-detail { font-size: 12px; color: var(--muted); line-height: 1.55; }
+.jstep-tag { font-family: var(--mono); font-size: 9px; background: var(--accent-light); color: var(--accent); padding: 2px 6px; border-radius: 3px; float: right; margin-left: 6px; }
+
+.pii-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.pii-card {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+  border-top: 3px solid var(--pc-color, var(--accent));
+}
+
+.pii-card-title { font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+.pii-card-desc { font-size: 11px; color: var(--muted); line-height: 1.5; }
+
+/* ─── QUIZ IN LESSON ─── */
+.quiz-block {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 24px;
+  margin: 32px 0;
+}
+
+.quiz-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--accent3);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.quiz-q {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+  margin-bottom: 16px;
+  letter-spacing: -0.01em;
+}
+
+.q-opts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.q-opt {
+  background: var(--surface2);
+  border: 1.5px solid var(--border);
+  border-radius: 9px;
+  padding: 11px 16px;
+  font-size: 13px;
+  cursor: pointer;
+  text-align: left;
+  color: var(--text);
+  font-family: var(--sans);
+  transition: all 0.15s;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.q-opt::before {
+  content: '';
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border);
+  flex-shrink: 0;
+  transition: all 0.15s;
+}
+
+.q-opt:hover { border-color: var(--accent); color: var(--accent); }
+.q-opt:hover::before { border-color: var(--accent); }
+.q-opt.correct { border-color: var(--accent3); background: #f0fdf4; color: #16a34a; }
+.q-opt.correct::before { border-color: var(--accent3); background: var(--accent3); }
+.q-opt.wrong { border-color: var(--accent2); background: #fef2f2; color: #dc2626; }
+.q-opt.wrong::before { border-color: var(--accent2); background: var(--accent2); }
+.q-opt:disabled { cursor: default; }
+
+.q-feedback {
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-size: 13px;
+  line-height: 1.55;
+  display: none;
+  margin-top: 6px;
+}
+
+.q-feedback.show { display: block; }
+.q-feedback.correct { background: #f0fdf4; color: #16a34a; border: 1px solid rgba(34,197,94,0.2); }
+.q-feedback.wrong   { background: #fef2f2; color: #dc2626; border: 1px solid rgba(220,38,38,0.15); }
+
+/* ─── LESSON NAVIGATION ─── */
+.lesson-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 48px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+}
+
+.lesson-nav-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-family: var(--sans);
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.lesson-nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+.lesson-nav-btn.primary { background: var(--accent); border-color: var(--accent); color: white; }
+.lesson-nav-btn.primary:hover { background: #4a40d4; }
+.lesson-nav-btn.disabled { opacity: 0.35; cursor: not-allowed; pointer-events: none; }
+
+.complete-btn {
+  background: var(--accent3);
+  border-color: var(--accent3);
+  color: white;
+  padding: 11px 24px;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 9px;
+  cursor: pointer;
+  font-family: var(--sans);
+  border: none;
+  transition: all 0.15s;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.complete-btn:hover { background: #16a34a; transform: translateY(-1px); }
+.complete-btn.done { background: var(--muted); cursor: default; transform: none; }
+
+/* ─── FLASHCARD VIEW ─── */
+#view-flashcard {
+  padding: 40px;
+  max-width: 700px;
+  margin: 0 auto;
+}
+
+.fc-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 32px;
+}
+
+.fc-title { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+.fc-counter { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+
+.fc-deck-select {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+.deck-btn {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  color: var(--text);
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 12px;
+  cursor: pointer;
+  font-family: var(--sans);
+  transition: all 0.15s;
+}
+
+.deck-btn:hover { border-color: var(--accent); color: var(--accent); }
+.deck-btn.active { background: var(--accent); border-color: var(--accent); color: white; }
+
+.flashcard-wrap {
+  perspective: 1000px;
+  height: 260px;
+  margin-bottom: 24px;
+  cursor: pointer;
+}
+
+.flashcard {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.5s cubic-bezier(0.4,0,0.2,1);
+}
+
+.flashcard.flipped { transform: rotateY(180deg); }
+
+.fc-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  text-align: center;
+}
+
+.fc-back { transform: rotateY(180deg); background: #1a1a24; border-color: rgba(91,80,232,0.3); }
+
+.fc-face-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--muted);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  margin-bottom: 16px;
+}
+
+.fc-back .fc-face-label { color: var(--muted-inv); }
+
+.fc-question {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+}
+
+.fc-answer {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--text-inv);
+  font-weight: 400;
+}
+
+.fc-hint {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 16px;
+}
+
+.fc-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
+.fc-btn {
+  padding: 10px 24px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: var(--sans);
+  border: none;
+  transition: all 0.15s;
+}
+
+.fc-btn.again { background: #fee2e2; color: #dc2626; }
+.fc-btn.good  { background: #dcfce7; color: #16a34a; }
+.fc-btn.easy  { background: var(--accent-light); color: var(--accent); }
+
+.fc-btn:hover { transform: translateY(-1px); filter: brightness(0.95); }
+
+.fc-progress {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin: 20px 0;
+}
+
+.fc-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--border);
+  transition: all 0.3s;
+}
+
+.fc-dot.done { background: var(--accent3); }
+.fc-dot.current { background: var(--accent); transform: scale(1.3); }
+
+/* ─── NOTES VIEW ─── */
+#view-notes {
+  padding: 40px;
+  max-width: 760px;
+}
+
+.notes-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.notes-select {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-family: var(--sans);
+  color: var(--text);
+  outline: none;
+  cursor: pointer;
+}
+
+.notes-ta {
+  width: 100%;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  padding: 16px 20px;
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.75;
+  color: var(--text);
+  resize: vertical;
+  min-height: 120px;
+  outline: none;
+  transition: border-color 0.2s;
+  margin-bottom: 10px;
+}
+
+.notes-ta:focus { border-color: var(--accent); }
+.notes-ta::placeholder { color: var(--muted); }
+
+.save-note-btn {
+  background: var(--accent);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 18px;
+  font-size: 12px;
+  font-family: var(--sans);
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.save-note-btn:hover { background: #4a40d4; }
+
+.saved-note-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-top: 10px;
+  border-left: 3px solid var(--accent);
+  position: relative;
+}
+
+.saved-note-topic {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--accent);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.saved-note-text {
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--text);
+}
+
+.saved-note-time {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--muted);
+  margin-top: 8px;
+}
+
+.del-note {
+  position: absolute;
+  top: 12px; right: 12px;
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 14px;
+  padding: 2px;
+  transition: color 0.15s;
+}
+
+.del-note:hover { color: var(--accent2); }
+
+/* XP pop */
+.xp-pop {
+  position: fixed;
+  top: 70px;
+  right: 20px;
+  background: var(--accent4);
+  color: white;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 10px 18px;
+  border-radius: 20px;
+  z-index: 9999;
+  pointer-events: none;
+  animation: popIn 1.8s ease forwards;
+}
+
+@keyframes popIn {
+  0%   { opacity: 0; transform: translateY(0) scale(0.8); }
+  15%  { opacity: 1; transform: translateY(-6px) scale(1); }
+  80%  { opacity: 1; transform: translateY(-6px) scale(1); }
+  100% { opacity: 0; transform: translateY(-14px) scale(0.9); }
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+#sidebar::-webkit-scrollbar-track { background: rgba(255,255,255,0.02); }
+#sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); }
+
+@media (max-width: 768px) {
+  :root { --sidebar-w: 0px; }
+  #sidebar { display: none; }
+  #view-dashboard, #view-notes, #view-flashcard { padding: 24px 20px; }
+  .lesson-body { padding: 32px 20px; }
+  .stat-cards { grid-template-columns: 1fr 1fr; }
+  .chip-row { grid-template-columns: repeat(2,1fr); }
+  .pii-cards { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div id="topbar">
+  <div class="topbar-logo">LLM<span>Foundations</span></div>
+  <div class="topbar-center">
+    <div class="xp-bar-wrap">
+      <span class="xp-label">XP</span>
+      <div class="xp-track"><div class="xp-fill" id="xp-fill" style="width:0%"></div></div>
+      <span class="xp-num" id="xp-num">0 / 500</span>
+    </div>
+    <div class="streak-badge" id="streak-badge">🔥 <span id="streak-count">0</span> day streak</div>
+  </div>
+  <div class="topbar-right">
+    <button class="mode-btn" onclick="showView('dashboard')">Dashboard</button>
+    <button class="mode-btn" onclick="showView('flashcard')">Flashcards</button>
+    <button class="mode-btn" onclick="showView('notes')">Notes</button>
+  </div>
+</div>
+
+<div id="app">
+
+<!-- SIDEBAR -->
+<div id="sidebar">
+  <div class="sidebar-section">
+    <div class="sidebar-section-label">Course</div>
+
+    <div class="course-item active" id="sb-0" onclick="goLesson(0)">
+      <div class="lesson-icon todo" id="icon-0">🏗️</div>
+      <div class="lesson-meta">
+        <div class="lesson-title">Data Center</div>
+        <div class="lesson-sub">hot/cold aisles · cooling · power</div>
+      </div>
+      <div class="lesson-xp">+100</div>
+    </div>
+
+    <div class="course-item" id="sb-1" onclick="goLesson(1)">
+      <div class="lesson-icon todo" id="icon-1">⚡</div>
+      <div class="lesson-meta">
+        <div class="lesson-title">GPU Hardware</div>
+        <div class="lesson-sub">H100 · NVLink · HBM3</div>
+      </div>
+      <div class="lesson-xp">+100</div>
+    </div>
+
+    <div class="course-item" id="sb-2" onclick="goLesson(2)">
+      <div class="lesson-icon todo" id="icon-2">🚀</div>
+      <div class="lesson-meta">
+        <div class="lesson-title">Prompt Journey</div>
+        <div class="lesson-sub">CDN · load balancer · GPU</div>
+      </div>
+      <div class="lesson-xp">+100</div>
+    </div>
+
+    <div class="course-item" id="sb-3" onclick="goLesson(3)">
+      <div class="lesson-icon todo" id="icon-3">🔤</div>
+      <div class="lesson-meta">
+        <div class="lesson-title">Tokenizer</div>
+        <div class="lesson-sub">text → IDs → math → text</div>
+      </div>
+      <div class="lesson-xp">+100</div>
+    </div>
+
+    <div class="course-item" id="sb-4" onclick="goLesson(4)">
+      <div class="lesson-icon todo" id="icon-4">🔒</div>
+      <div class="lesson-meta">
+        <div class="lesson-title">PII Patterns</div>
+        <div class="lesson-sub">tool use · scoped data</div>
+      </div>
+      <div class="lesson-xp">+100</div>
+    </div>
+
+    <div class="course-item" id="sb-5" onclick="goLesson(5)">
+      <div class="lesson-icon todo" id="icon-5">🤖</div>
+      <div class="lesson-meta">
+        <div class="lesson-title">AI Agent Systems</div>
+        <div class="lesson-sub">LangGraph · supervisor · Salesforce</div>
+      </div>
+      <div class="lesson-xp">+100</div>
+    </div>
+  </div>
+
+  <div class="sidebar-footer">
+    <div class="overall-progress">
+      <span>Overall progress</span>
+      <span id="progress-pct">0%</span>
+    </div>
+    <div class="overall-track">
+      <div class="overall-fill" id="overall-fill" style="width:0%"></div>
+    </div>
+  </div>
+</div>
+
+<!-- CONTENT -->
+<div id="content">
+
+  <!-- ══════════ DASHBOARD ══════════ -->
+  <div class="view active" id="view-dashboard">
+    <div id="view-dashboard-inner" style="padding:40px;max-width:900px">
+      <div class="dash-welcome">
+        <div class="dash-greeting">Welcome back, <span>KK</span> 👋</div>
+        <div class="dash-sub">Your personal AI Infrastructure course. Pick up where you left off.</div>
+      </div>
+
+      <div class="stat-cards">
+        <div class="stat-card">
+          <div class="stat-card-val" id="dash-completed">0</div>
+          <div class="stat-card-label">lessons completed</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-val" id="dash-xp">0</div>
+          <div class="stat-card-label">XP earned</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-val" id="dash-quizzes">0</div>
+          <div class="stat-card-label">quizzes passed</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-val" id="dash-notes">0</div>
+          <div class="stat-card-label">notes saved</div>
+        </div>
+      </div>
+
+      <div class="dash-section-title">Course lessons</div>
+      <div class="lesson-cards">
+        <div class="lesson-card" style="--card-color:#5b50e8" onclick="goLesson(0)" id="lc-0">
+          <div class="lc-num">LESSON 01</div>
+          <div class="lc-title">Data Center</div>
+          <div class="lc-desc">Hot/cold aisles, CRAC cooling, UPS power, and why Ashburn VA is the world's biggest data center hub.</div>
+          <div class="lc-footer">
+            <span class="lc-xp">+100 XP</span>
+            <span class="lc-status" id="lc-status-0">Not started</span>
+          </div>
+        </div>
+        <div class="lesson-card" style="--card-color:#f59e0b" onclick="goLesson(1)" id="lc-1">
+          <div class="lc-num">LESSON 02</div>
+          <div class="lc-title">GPU Hardware</div>
+          <div class="lc-desc">NVIDIA H100 chips, HBM3 memory, NVLink bridges, and why DeepSeek's efficiency breakthrough shook markets.</div>
+          <div class="lc-footer">
+            <span class="lc-xp">+100 XP</span>
+            <span class="lc-status" id="lc-status-1">Not started</span>
+          </div>
+        </div>
+        <div class="lesson-card" style="--card-color:#22c55e" onclick="goLesson(2)" id="lc-2">
+          <div class="lc-num">LESSON 03</div>
+          <div class="lc-title">Prompt Journey</div>
+          <div class="lc-desc">Every hop your prompt takes — from your browser in Arcola VA to an H100 cluster and back — in real milliseconds.</div>
+          <div class="lc-footer">
+            <span class="lc-xp">+100 XP</span>
+            <span class="lc-status" id="lc-status-2">Not started</span>
+          </div>
+        </div>
+        <div class="lesson-card" style="--card-color:#a855f7" onclick="goLesson(3)" id="lc-3">
+          <div class="lc-num">LESSON 04</div>
+          <div class="lc-title">Tokenizer</div>
+          <div class="lc-desc">Why models can't read text directly, how words become numbers, and why SOQL costs more tokens than "the".</div>
+          <div class="lc-footer">
+            <span class="lc-xp">+100 XP</span>
+            <span class="lc-status" id="lc-status-3">Not started</span>
+          </div>
+        </div>
+        <div class="lesson-card" style="--card-color:#e85b50" onclick="goLesson(4)" id="lc-4">
+          <div class="lc-num">LESSON 05</div>
+          <div class="lc-title">PII Patterns</div>
+          <div class="lc-desc">4 ways organizations handle sensitive data with AI — including the NeighborWorks Salesforce tool-use architecture.</div>
+          <div class="lc-footer">
+            <span class="lc-xp">+100 XP</span>
+            <span class="lc-status" id="lc-status-4">Not started</span>
+          </div>
+        </div>
+        <div class="lesson-card" style="--card-color:#14b8a6" onclick="goLesson(5)" id="lc-5">
+          <div class="lc-num">LESSON 06</div>
+          <div class="lc-title">AI Agent Systems</div>
+          <div class="lc-desc">How multi-agent systems work — LangGraph state machines, hierarchical supervisor patterns, and wiring Salesforce to AWS Lambda.</div>
+          <div class="lc-footer">
+            <span class="lc-xp">+100 XP</span>
+            <span class="lc-status" id="lc-status-5">Not started</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ LESSON VIEW ══════════ -->
+  <div class="view" id="view-lesson">
+    <div class="lesson-topbar">
+      <button class="back-btn" onclick="showView('dashboard')">← Back</button>
+      <div class="lesson-progress-wrap">
+        <div class="lesson-progress-track">
+          <div class="lesson-progress-fill" id="lesson-prog-fill" style="width:0%"></div>
+        </div>
+        <div class="lesson-progress-label" id="lesson-prog-label">Lesson 1 of 6</div>
+      </div>
+      <button class="complete-btn" id="complete-btn" onclick="completeLesson()">Mark complete ✓</button>
+    </div>
+
+    <div class="lesson-body" id="lesson-body">
+      <!-- populated by JS -->
+    </div>
+  </div>
+
+  <!-- ══════════ FLASHCARD VIEW ══════════ -->
+  <div class="view" id="view-flashcard">
+    <div style="padding:40px;max-width:700px;margin:0 auto">
+      <div class="fc-header">
+        <div class="fc-title">Flashcards</div>
+        <div class="fc-counter" id="fc-counter">Card 1 of 5</div>
+      </div>
+
+      <div class="fc-deck-select">
+        <button class="deck-btn active" onclick="setDeck('all',this)">All cards</button>
+        <button class="deck-btn" onclick="setDeck(0,this)">Data Center</button>
+        <button class="deck-btn" onclick="setDeck(1,this)">GPU Hardware</button>
+        <button class="deck-btn" onclick="setDeck(2,this)">Prompt Journey</button>
+        <button class="deck-btn" onclick="setDeck(3,this)">Tokenizer</button>
+        <button class="deck-btn" onclick="setDeck(4,this)">PII Patterns</button>
+        <button class="deck-btn" onclick="setDeck(5,this)">AI Agents</button>
+      </div>
+
+      <div class="fc-progress" id="fc-dots"></div>
+
+      <div class="flashcard-wrap" onclick="flipCard()">
+        <div class="flashcard" id="flashcard">
+          <div class="fc-face">
+            <div class="fc-face-label">Question</div>
+            <div class="fc-question" id="fc-q">Loading...</div>
+            <div class="fc-hint" id="fc-hint">Click to reveal answer</div>
+          </div>
+          <div class="fc-face fc-back">
+            <div class="fc-face-label" style="color:rgba(255,255,255,0.4)">Answer</div>
+            <div class="fc-answer" id="fc-a">Loading...</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="fc-actions" id="fc-actions" style="display:none">
+        <button class="fc-btn again" onclick="rateCard('again')">Again</button>
+        <button class="fc-btn good"  onclick="rateCard('good')">Got it</button>
+        <button class="fc-btn easy"  onclick="rateCard('easy')">Easy</button>
+      </div>
+      <div id="fc-next-hint" style="text-align:center;font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:12px">flip first, then rate</div>
+    </div>
+  </div>
+
+  <!-- ══════════ NOTES VIEW ══════════ -->
+  <div class="view" id="view-notes">
+    <div style="padding:40px;max-width:760px">
+      <div style="font-size:22px;font-weight:700;letter-spacing:-0.01em;margin-bottom:24px">My Notes</div>
+      <div class="notes-toolbar">
+        <select class="notes-select" id="notes-topic-select">
+          <option value="Data Center">Data Center</option>
+          <option value="GPU Hardware">GPU Hardware</option>
+          <option value="Prompt Journey">Prompt Journey</option>
+          <option value="Tokenizer">Tokenizer</option>
+          <option value="PII Patterns">PII Patterns</option>
+          <option value="AI Agent Systems">AI Agent Systems</option>
+          <option value="General">General</option>
+        </select>
+        <div style="flex:1"></div>
+      </div>
+      <textarea class="notes-ta" id="notes-ta" placeholder="Type your note here — your own words, connections, questions..."></textarea>
+      <button class="save-note-btn" onclick="saveNote()">Save note</button>
+      <div id="notes-list" style="margin-top:20px"></div>
+    </div>
+  </div>
+
+</div><!-- #content -->
+</div><!-- #app -->
+
+<script>
+// ═══════════════════════════════════
+//  DATA
+// ═══════════════════════════════════
+const LESSONS = [
+  {
+    id: 0,
+    title: 'Data Center',
+    eyebrow: 'Lesson 01 · Infrastructure',
+    tagline: 'A warehouse-sized building that houses thousands of server racks — designed around airflow, power, and redundancy.',
+    xp: 100,
+    content: `
+<div class="lesson-content">
+<h2>What is a data center?</h2>
+<p>When you send a message to Claude, it doesn't process on your laptop. It travels to a building — often the size of a football field — called a data center. Inside are thousands of servers arranged in tall metal cabinets called racks. Everything in this building is designed around three things: keeping servers cool, keeping power on, and keeping data moving fast.</p>
+
+<div class="stat-row-inline">
+  <div class="stat-inline"><div class="stat-inline-val">$10M+</div><div class="stat-inline-label">cooling cost per year</div></div>
+  <div class="stat-inline"><div class="stat-inline-val">~30ms</div><div class="stat-inline-label">roundtrip from Arcola VA</div></div>
+  <div class="stat-inline"><div class="stat-inline-val">99.99%</div><div class="stat-inline-label">uptime target</div></div>
+  <div class="stat-inline"><div class="stat-inline-val">2× power</div><div class="stat-inline-label">UPS + generator backup</div></div>
+</div>
+
+<h2>Hot and cold aisles</h2>
+<p>The most important design concept in a data center is the hot/cold aisle layout. Servers pull cool air in from the front and exhaust hot air out the back. By alternating the direction racks face, you create:</p>
+<ul>
+  <li>Cold aisles — where cool air is delivered to server intakes</li>
+  <li>Hot aisles — where hot exhaust is collected and removed</li>
+</ul>
+
+<div class="diagram-block">
+  <div class="dtitle">// hot/cold aisle cross-section</div>
+  <div class="aisle-diagram">
+    <div class="aisle cold">↓ COLD<br>AISLE<br>intake</div>
+    <div class="rack-vis">
+      <div class="rack-led" style="background:#6c63ff;animation-delay:0s"></div>
+      <div class="rack-led" style="background:#43e97b;animation-delay:0.4s"></div>
+      <div class="rack-led" style="background:#6c63ff;animation-delay:0.8s"></div>
+      <div class="rack-led" style="background:#f7971e;animation-delay:0.2s"></div>
+      <div class="rack-led" style="background:#6c63ff;animation-delay:0.6s"></div>
+    </div>
+    <div class="aisle hot">↑ HOT<br>AISLE<br>exhaust</div>
+    <div class="rack-vis">
+      <div class="rack-led" style="background:#43e97b;animation-delay:0.3s"></div>
+      <div class="rack-led" style="background:#6c63ff;animation-delay:0.7s"></div>
+      <div class="rack-led" style="background:#f7971e;animation-delay:0.1s"></div>
+      <div class="rack-led" style="background:#6c63ff;animation-delay:0.5s"></div>
+      <div class="rack-led" style="background:#43e97b;animation-delay:0.9s"></div>
+    </div>
+    <div class="aisle cold">↓ COLD<br>AISLE<br>intake</div>
+  </div>
+  <div style="font-family:var(--mono);font-size:9px;color:rgba(255,255,255,0.3);text-align:center;margin-top:12px">CRAC cooling units on roof push cold air down · hot exhaust rises and is removed</div>
+</div>
+
+<div class="callout">
+  <strong>Mental model:</strong> Think of it like lungs. Cold air breathes in on one side, hot air exhales on the other. Mixing them (the way a poorly designed facility does) wastes enormous energy and risks servers overheating.
+</div>
+
+<h2>Power redundancy</h2>
+<p>Servers can never go down — so power comes from two completely independent sources. If the grid fails, Uninterruptible Power Supplies (UPS) kick in instantly, buying time for diesel generators to start within 30 seconds. Most enterprise data centers are rated Tier 3 or 4, meaning they can survive any single point of failure.</p>
+
+<h2>Why Northern Virginia?</h2>
+<p>Ashburn, VA — about 10 miles from Arcola — is the world's largest data center market. When you send a message to Claude from Arcola, your data likely never leaves a 20-mile radius. The reasons are cheap power from the mid-Atlantic grid, multiple undersea fiber cables terminating nearby, and proximity to government clients who need low latency to DC.</p>
+
+<div class="callout green">
+  <strong>Key insight:</strong> Data centers aren't just server rooms. They're precision engineered buildings where the architecture — airflow direction, floor height, ceiling clearance — is as important as the IT equipment inside.
+</div>
+</div>`
+  },
+  {
+    id: 1,
+    title: 'GPU Hardware',
+    eyebrow: 'Lesson 02 · Hardware',
+    tagline: 'Inside each server rack: NVIDIA H100 chips connected by NVLink — treating all of them as one giant brain.',
+    xp: 100,
+    content: `
+<div class="lesson-content">
+<h2>Why GPUs and not CPUs?</h2>
+<p>A CPU (the chip in your laptop) has ~8–64 powerful cores designed for sequential tasks — doing one complex thing at a time, very fast. A GPU has <strong>thousands of smaller cores</strong> designed to do the same simple operation millions of times simultaneously. AI inference is essentially one operation — matrix multiplication — done billions of times. GPUs win by an enormous margin.</p>
+
+<div class="stat-row-inline">
+  <div class="stat-inline"><div class="stat-inline-val">$30K</div><div class="stat-inline-label">per H100 chip</div></div>
+  <div class="stat-inline"><div class="stat-inline-val">80 GB</div><div class="stat-inline-label">HBM3 memory per chip</div></div>
+  <div class="stat-inline"><div class="stat-inline-val">900 GB/s</div><div class="stat-inline-label">NVLink bandwidth</div></div>
+  <div class="stat-inline"><div class="stat-inline-val">8,000W</div><div class="stat-inline-label">power / server (= 80 homes)</div></div>
+</div>
+
+<h2>The H100 chip</h2>
+<p>NVIDIA's H100 is the flagship chip that most frontier AI companies (including Anthropic) use. What makes it special is HBM3 (High Bandwidth Memory) — memory stacked directly on top of the GPU die. Regular RAM sits on a separate stick and data has to travel to it. HBM3 is physically on the chip, giving ~3 TB/s bandwidth vs ~50 GB/s for regular RAM.</p>
+
+<div class="diagram-block">
+  <div class="dtitle">// server motherboard — 8x H100 GPU cluster (top-down view)</div>
+  <div class="chip-row">
+    <div class="chip"><div class="chip-name">H100 #1</div><div class="chip-sub">80GB HBM3</div></div>
+    <div class="chip"><div class="chip-name">H100 #2</div><div class="chip-sub">80GB HBM3</div></div>
+    <div class="chip"><div class="chip-name">H100 #3</div><div class="chip-sub">80GB HBM3</div></div>
+    <div class="chip"><div class="chip-name">H100 #4</div><div class="chip-sub">80GB HBM3</div></div>
+  </div>
+  <div class="nvlink-bar">⟵⟵⟵ NVLink bridges — 900 GB/s GPU-to-GPU ⟶⟶⟶</div>
+  <div class="chip-row">
+    <div class="chip"><div class="chip-name">H100 #5</div><div class="chip-sub">80GB HBM3</div></div>
+    <div class="chip"><div class="chip-name">H100 #6</div><div class="chip-sub">80GB HBM3</div></div>
+    <div class="chip"><div class="chip-name">H100 #7</div><div class="chip-sub">80GB HBM3</div></div>
+    <div class="chip"><div class="chip-name">H100 #8</div><div class="chip-sub">80GB HBM3</div></div>
+  </div>
+  <div style="margin-top:14px;font-family:var(--mono);font-size:9px;color:rgba(255,255,255,0.25);text-align:center">PSU ×4 (2000W each) = 8kW total · InfiniBand NIC 400Gb/s · 2TB RAM · 2× CPU</div>
+</div>
+
+<h2>NVLink — making 8 GPUs act as one</h2>
+<p>A single H100 has 80GB of memory. The largest AI models require hundreds of gigabytes. NVLink bridges connect all 8 GPUs at 900 GB/s — so fast that each chip can read another chip's memory nearly as fast as its own. The system treats 640GB (8 × 80GB) as one unified pool.</p>
+
+<div class="callout amber">
+  <strong>The DeepSeek moment (January 2025):</strong> DeepSeek claimed to train a frontier model for $6M vs the $100M+ OpenAI spent on GPT-4, using 10× less compute. Their key innovation was Multi-head Latent Attention (MLA) which compresses the KV cache — drastically reducing GPU memory requirements. This caused Nvidia to drop 17% ($600B market cap) in a single day. The points are still valid: Nvidia recovered completely, hitting an all-time high of $212 in October 2025.
+</div>
+</div>`
+  },
+  {
+    id: 2,
+    title: 'Prompt Journey',
+    eyebrow: 'Lesson 03 · Networking',
+    tagline: 'Every hop your message takes — from your browser to a GPU cluster and back — measured in milliseconds.',
+    xp: 100,
+    content: `
+<div class="lesson-content">
+<h2>What happens when you press Send?</h2>
+<p>From your perspective: you type, you wait ~1 second, words appear. But between those events, your message makes a precise journey through multiple systems — each adding a few milliseconds. Understanding this journey tells you a lot about how AI products are engineered.</p>
+
+<div class="journey-steps">
+  <div class="jstep">
+    <div class="jstep-num">1</div>
+    <div>
+      <div class="jstep-title"><span class="jstep-tag">YOU</span>Your device — Arcola, VA</div>
+      <div class="jstep-detail">Text is packaged into an HTTPS POST request. Your browser fires it toward the nearest edge node — for Northern Virginia, this is often a Cloudflare data center in Ashburn, literally 10 miles away.</div>
+    </div>
+  </div>
+  <div class="jstep">
+    <div class="jstep-num">2</div>
+    <div>
+      <div class="jstep-title"><span class="jstep-tag">~5ms</span>Internet backbone</div>
+      <div class="jstep-detail">Fiber optic. From Ashburn this is nearly instant — it's one of the world's largest internet exchange points, where dozens of major networks interconnect.</div>
+    </div>
+  </div>
+  <div class="jstep">
+    <div class="jstep-num">3</div>
+    <div>
+      <div class="jstep-title"><span class="jstep-tag">~8ms</span>CDN edge — TLS termination</div>
+      <div class="jstep-detail">The HTTPS encryption handshake happens here. Your message was encrypted the moment it left your device, and decrypted only at this trusted edge server. This is the "S" in HTTPS enforced.</div>
+    </div>
+  </div>
+  <div class="jstep">
+    <div class="jstep-num">4</div>
+    <div>
+      <div class="jstep-title"><span class="jstep-tag">~10ms</span>Load balancer</div>
+      <div class="jstep-detail">Routes your request to an available API server. If 10,000 people send messages simultaneously, the load balancer distributes them across thousands of servers so none get overwhelmed. This is why Claude rarely goes down.</div>
+    </div>
+  </div>
+  <div class="jstep">
+    <div class="jstep-num">5</div>
+    <div>
+      <div class="jstep-title"><span class="jstep-tag">~12ms</span>API server — auth + queue</div>
+      <div class="jstep-detail">Your session is verified, rate limits checked, system prompt prepended, context window assembled. The complete prompt is queued for a GPU worker.</div>
+    </div>
+  </div>
+  <div class="jstep">
+    <div class="jstep-num">6</div>
+    <div>
+      <div class="jstep-title"><span class="jstep-tag">🔥 CORE</span>GPU cluster — inference</div>
+      <div class="jstep-detail">Your tokens load onto GPUs. The model weights (hundreds of GB) are already resident in GPU memory — they never reload per request. The transformer runs a forward pass: attention patterns activate, the model predicts the next token. This repeats for every word in the response.</div>
+    </div>
+  </div>
+  <div class="jstep">
+    <div class="jstep-num">7</div>
+    <div>
+      <div class="jstep-title"><span class="jstep-tag">STREAM</span>Response streams back</div>
+      <div class="jstep-detail">Each token is sent the moment it's generated — you see words appear in real time rather than waiting for the full response. This is streaming. Total round-trip for Northern Virginia: ~30–80ms per token.</div>
+    </div>
+  </div>
+</div>
+
+<div class="callout green">
+  <strong>Nothing persists between sessions</strong> (without memory). The model weights are frozen math — they don't "remember" your previous conversations. Your context exists only for the duration of the active API call.
+</div>
+</div>`
+  },
+  {
+    id: 3,
+    title: 'Tokenizer',
+    eyebrow: 'Lesson 04 · Model Mechanics',
+    tagline: 'Models cannot read text. Every word is converted to an integer before any computation happens.',
+    xp: 100,
+    content: `
+<div class="lesson-content">
+<h2>Why tokenization exists</h2>
+<p>Neural networks work with numbers, not words. Before your text reaches the GPU, a component called the <strong>tokenizer</strong> converts every word — or word-piece — into an integer from a fixed vocabulary (typically ~100,000 tokens). On the output side, a de-tokenizer converts the predicted integers back into text.</p>
+
+<div class="flow-row-inline">
+  <div class="flow-chip blue">Raw text</div>
+  <div class="flow-arrow">→</div>
+  <div class="flow-chip amber">Tokenizer</div>
+  <div class="flow-arrow">→</div>
+  <div class="flow-chip green">Token IDs</div>
+  <div class="flow-arrow">→</div>
+  <div class="flow-chip purple">GPU math</div>
+  <div class="flow-arrow">→</div>
+  <div class="flow-chip green">Output IDs</div>
+  <div class="flow-arrow">→</div>
+  <div class="flow-chip amber">De-tokenizer</div>
+  <div class="flow-arrow">→</div>
+  <div class="flow-chip blue">Response text</div>
+</div>
+
+<h2>Tokens ≠ words</h2>
+<p>A token is roughly ¾ of a word on average in English. Common words like "the" or "and" get their own single token. Uncommon or technical words get split into sub-word pieces — because the tokenizer vocabulary was built from training data, and rare words weren't seen often enough to earn their own entry.</p>
+
+<div class="token-example">
+  <span class="tok">Write</span><span class="tok-sep">→</span><span class="tok-id">8727</span>
+  <span class="tok-sep" style="padding:0 6px">·</span>
+  <span class="tok">SO</span><span class="tok-sep">→</span><span class="tok-id">50</span>
+  <span class="tok">QL</span><span class="tok-sep">→</span><span class="tok-id">19880</span>
+  <span class="tok-sep" style="padding:0 6px">·</span>
+  <span class="tok">query</span><span class="tok-sep">→</span><span class="tok-id">1234</span>
+</div>
+
+<p>"SOQL" becomes two tokens (SO + QL) because it's a niche Salesforce term the tokenizer doesn't know as a whole word. "Write" is one token because it's common. This matters because <strong>you pay per token</strong> when using the API — and rare jargon costs more.</p>
+
+<h2>Context window</h2>
+<p>Claude's context window is measured in tokens. The current Claude models support up to 200,000 tokens — roughly 150,000 words. Every message in a conversation, including the system prompt and Claude's prior responses, counts against this limit. When the limit is reached, oldest messages are dropped.</p>
+
+<div class="callout">
+  <strong>Practical implication for NeighborWorks:</strong> If you're building a Claude integration that passes Salesforce case data in the prompt, every field you include costs tokens. Passing an entire case record vs. just the relevant fields could be the difference between 200 tokens and 2,000 tokens per query — a 10× cost difference.
+</div>
+</div>`
+  },
+  {
+    id: 4,
+    title: 'PII Patterns',
+    eyebrow: 'Lesson 05 · Architecture',
+    tagline: '4 ways organizations handle sensitive data when building AI — from simple FAQ bots to zero-PII tool-use architectures.',
+    xp: 100,
+    content: `
+<div class="lesson-content">
+<h2>The core problem</h2>
+<p>When you use the Claude API, any text you send in the prompt crosses Anthropic's servers. For organizations handling sensitive data — client SSNs, medical records, financial data, HUD-regulated housing information — this creates a fundamental question: <strong>how do you get useful AI answers without sending protected data to an external API?</strong></p>
+
+<h2>The four patterns</h2>
+
+<div class="pii-cards">
+  <div class="pii-card" style="--pc-color:#22c55e">
+    <div class="pii-card-title">Pattern 1 — No PII</div>
+    <div class="pii-card-desc">Bot answers from public docs only. FAQ bots, HR handbooks, policy guides. Zero risk, zero PII, zero complexity.</div>
+  </div>
+  <div class="pii-card" style="--pc-color:#5b50e8">
+    <div class="pii-card-title">Pattern 2 — Scoped data (NeighborWorks)</div>
+    <div class="pii-card-desc">Middleware fetches role-scoped, anonymized data from Salesforce. Claude sees counts and dates — never SSNs or client names.</div>
+  </div>
+  <div class="pii-card" style="--pc-color:#f59e0b">
+    <div class="pii-card-title">Pattern 3 — On-premise LLM</div>
+    <div class="pii-card-desc">Run an open-source model (Llama, etc.) on your own servers. Nothing leaves your building. Used by DoD, some hospitals.</div>
+  </div>
+  <div class="pii-card" style="--pc-color:#e85b50">
+    <div class="pii-card-title">Pattern 4 — Tool use (zero PII to LLM)</div>
+    <div class="pii-card-desc">Claude decides what to ask. Your code runs the query. Only the safe result comes back. Banks, legal firms, IRS integrations.</div>
+  </div>
+</div>
+
+<h2>How tool use works (Pattern 4)</h2>
+<p>This is the most powerful pattern and the least understood. Claude doesn't query databases directly — it can only output a structured "tool call" request. Your middleware intercepts the call, runs the actual query with your credentials, and returns only what you allow. Claude is the brain. Your code is the hands.</p>
+
+<div class="journey-steps">
+  <div class="jstep">
+    <div class="jstep-num">1</div>
+    <div>
+      <div class="jstep-title">Counselor asks a question</div>
+      <div class="jstep-detail">"How many cases do I have open?" — goes to Claude. Context: system prompt + tool definitions only. No Salesforce data yet.</div>
+    </div>
+  </div>
+  <div class="jstep">
+    <div class="jstep-num">2</div>
+    <div>
+      <div class="jstep-title">Claude outputs a tool call</div>
+      <div class="jstep-detail"><code style="font-family:var(--mono);font-size:11px;background:var(--surface2);padding:1px 5px;border-radius:3px">get_case_summary(counselor_id:"C-0042")</code> — Claude pauses and sends this back to your middleware.</div>
+    </div>
+  </div>
+  <div class="jstep">
+    <div class="jstep-num">3</div>
+    <div>
+      <div class="jstep-title">Your middleware runs SOQL</div>
+      <div class="jstep-detail">Selects only: open count, overdue count, next follow-up date. SSNs, client names, income — never selected.</div>
+    </div>
+  </div>
+  <div class="jstep">
+    <div class="jstep-num">4</div>
+    <div>
+      <div class="jstep-title">Safe result returned to Claude</div>
+      <div class="jstep-detail"><code style="font-family:var(--mono);font-size:11px;background:var(--surface2);padding:1px 5px;border-radius:3px">{"open_count":6,"overdue_count":2}</code> — three numbers. Zero PII.</div>
+    </div>
+  </div>
+  <div class="jstep">
+    <div class="jstep-num">5</div>
+    <div>
+      <div class="jstep-title">Claude answers</div>
+      <div class="jstep-detail">"You have 6 open cases, 2 are overdue." — accurate, helpful, zero PII crossed the API boundary at any point.</div>
+    </div>
+  </div>
+</div>
+
+<div class="callout">
+  <strong>The tool definition is the compliance document.</strong> When you define <code style="font-family:var(--mono);font-size:12px;background:var(--surface2);padding:1px 5px;border-radius:3px">get_case_summary()</code> and specify it returns only counts and dates — you've written in code exactly what PII rule you're enforcing. That's auditable by HUD, by legal, by anyone.
+</div>
+
+<div class="callout green">
+  <strong>Claude cannot ask for more than the tool allows.</strong> Even if a user typed "tell me the SSN of my client," Claude would call the tool, receive only counts, and say "I don't have access to that." The tool definition is the hard wall — not just a prompt instruction.
+</div>
+</div>`
+  },
+  {
+    id: 5,
+    title: 'AI Agent Systems',
+    eyebrow: 'Lesson 06 · Architecture',
+    tagline: 'How to build multi-agent systems — LangGraph state machines, hierarchical supervisors, and wiring Salesforce to AWS in real time.',
+    xp: 100,
+    content: `
+<div class="lesson-content">
+<h2>What is an AI agent?</h2>
+<p>A single LLM call takes an input and returns an output. An <strong>agent</strong> goes further — it can decide what to do next, use tools, and loop until a goal is complete. An <strong>agent system</strong> is multiple agents working together, each specialised in one task, coordinated by an orchestrator.</p>
+
+<div class="stat-row-inline">
+  <div class="stat-inline"><div class="stat-inline-val">4</div><div class="stat-inline-label">specialist agents</div></div>
+  <div class="stat-inline"><div class="stat-inline-val">1</div><div class="stat-inline-label">supervisor per flow</div></div>
+  <div class="stat-inline"><div class="stat-inline-val">~4s</div><div class="stat-inline-label">end-to-end latency</div></div>
+  <div class="stat-inline"><div class="stat-inline-val">2×</div><div class="stat-inline-label">speed via parallel exec</div></div>
+</div>
+
+<h2>The hierarchical pattern</h2>
+<p>In a hierarchical agent system, a <strong>supervisor</strong> receives the task, decides which specialist agents to delegate to, in what order, and aggregates the results. The specialists do one job each and return only what they changed. Nothing is hardcoded — the supervisor reads state and makes the plan dynamically.</p>
+
+<div class="diagram-block">
+  <div class="dtitle">// lead intelligence agent — hierarchical flow</div>
+  <div class="flow-row-inline">
+    <div class="flow-chip blue">Salesforce event</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-chip purple">Supervisor</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-chip green">Scorer + Research</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-chip amber">Outreach + Routing</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-chip blue">SF write-back</div>
+  </div>
+  <div style="margin-top:14px;font-family:var(--mono);font-size:9px;color:rgba(255,255,255,0.25);text-align:center">Scorer + Research run in parallel · Outreach + Routing wait for their results</div>
+</div>
+
+<div class="callout">
+  <strong>Key insight:</strong> The supervisor does NOT call an LLM to decide routing. It uses deterministic Python rules — "is the title senior? is the company large?" Routing is logic. Save LLM calls for tasks that require language understanding: scoring nuance, writing emails, summarising context.
+</div>
+
+<h2>LangGraph — how state flows between agents</h2>
+<p>LangGraph represents the agent system as a directed graph. Each node is an async Python function. Each edge defines what runs next. State is a <code style="font-family:var(--mono);font-size:12px;background:var(--surface2);padding:1px 5px;border-radius:3px">TypedDict</code> shared by all nodes — every agent reads the full state and writes back only its own fields. LangGraph merges the partial updates automatically.</p>
+
+<div class="pii-cards">
+  <div class="pii-card" style="--pc-color:#5b50e8">
+    <div class="pii-card-title">State schema</div>
+    <div class="pii-card-desc">One TypedDict shared by all agents. Defines every field: lead_id, score, tier, summary, email_draft, next_action. Explicitly declared — no hidden state.</div>
+  </div>
+  <div class="pii-card" style="--pc-color:#22c55e">
+    <div class="pii-card-title">Parallel execution</div>
+    <div class="pii-card-desc">When supervisor_router returns a list of two node names, LangGraph runs them as concurrent asyncio coroutines. Both OpenAI calls happen simultaneously — 2× speed.</div>
+  </div>
+  <div class="pii-card" style="--pc-color:#f59e0b">
+    <div class="pii-card-title">Conditional edges</div>
+    <div class="pii-card-desc">add_conditional_edges() reads state after a node finishes and decides where to go next. This is where the supervisor's plan becomes graph movement.</div>
+  </div>
+  <div class="pii-card" style="--pc-color:#14b8a6">
+    <div class="pii-card-title">Compile once</div>
+    <div class="pii-card-desc">graph.compile() is expensive (~200ms). Do it at Lambda module level, not inside the handler. Warm invocations reuse the compiled graph — this is critical for latency.</div>
+  </div>
+</div>
+
+<h2>The Salesforce → AWS architecture</h2>
+<p>When a new lead is created in Salesforce, an Apex trigger publishes a <strong>Platform Event</strong>. AWS EventBridge receives this via the native Salesforce partner integration — no polling, no middleware. EventBridge routes the event to a Lambda function, which runs the LangGraph agent system. When all agents finish, the Lambda calls the Salesforce REST API to PATCH the Lead record with AI fields, then fires a Salesforce Flow to take automatic action.</p>
+
+<div class="journey-steps">
+  <div class="jstep">
+    <div class="jstep-num">1</div>
+    <div>
+      <div class="jstep-title"><span class="jstep-tag">SF</span>Apex trigger fires on Lead insert</div>
+      <div class="jstep-detail">15 lines of Apex. Publishes a <code style="font-family:var(--mono);font-size:11px;background:var(--surface2);padding:1px 5px;border-radius:3px">Lead__e</code> Platform Event containing name, title, company, email, and size. This is the only Salesforce code you write.</div>
+    </div>
+  </div>
+  <div class="jstep">
+    <div class="jstep-num">2</div>
+    <div>
+      <div class="jstep-title"><span class="jstep-tag">AWS</span>EventBridge receives the Platform Event</div>
+      <div class="jstep-detail">Salesforce has a native AWS EventBridge integration (Event Relay). You paste your AWS Account ID — Salesforce creates a partner event source automatically. No API polling, zero latency overhead.</div>
+    </div>
+  </div>
+  <div class="jstep">
+    <div class="jstep-num">3</div>
+    <div>
+      <div class="jstep-title"><span class="jstep-tag">AWS</span>Lambda runs the LangGraph supervisor</div>
+      <div class="jstep-detail">Python 3.11 handler. Receives the EventBridge payload, builds initial LeadState, calls <code style="font-family:var(--mono);font-size:11px;background:var(--surface2);padding:1px 5px;border-radius:3px">await GRAPH.ainvoke(state)</code>. Supervisor runs, delegates to parallel agents, waits, runs sequential agents.</div>
+    </div>
+  </div>
+  <div class="jstep">
+    <div class="jstep-num">4</div>
+    <div>
+      <div class="jstep-title"><span class="jstep-tag">AI</span>GPT-4o scores, summarises, drafts</div>
+      <div class="jstep-detail">Each LLM call uses <code style="font-family:var(--mono);font-size:11px;background:var(--surface2);padding:1px 5px;border-radius:3px">response_format: json_object</code> — structured output forces valid JSON every time, no parsing failures. Routing agent uses deterministic rules, no LLM call needed.</div>
+    </div>
+  </div>
+  <div class="jstep">
+    <div class="jstep-num">5</div>
+    <div>
+      <div class="jstep-title"><span class="jstep-tag">SF</span>Lambda PATCHes the Salesforce Lead</div>
+      <div class="jstep-detail">simple-salesforce writes <code style="font-family:var(--mono);font-size:11px;background:var(--surface2);padding:1px 5px;border-radius:3px">AI_Score__c</code>, <code style="font-family:var(--mono);font-size:11px;background:var(--surface2);padding:1px 5px;border-radius:3px">AI_Tier__c</code>, <code style="font-family:var(--mono);font-size:11px;background:var(--surface2);padding:1px 5px;border-radius:3px">AI_Summary__c</code>, <code style="font-family:var(--mono);font-size:11px;background:var(--surface2);padding:1px 5px;border-radius:3px">AI_Next_Action__c</code>. Total round-trip: ~4 seconds from lead creation to Salesforce update.</div>
+    </div>
+  </div>
+  <div class="jstep">
+    <div class="jstep-num">6</div>
+    <div>
+      <div class="jstep-title"><span class="jstep-tag">SF</span>Salesforce Flow fires automatically</div>
+      <div class="jstep-detail">Record-Triggered Flow on Lead update. Hot → assign Senior SDR + Slack alert. Warm → enroll in nurture sequence. Cold → set status Unqualified. This is entirely no-code in Flow Builder.</div>
+    </div>
+  </div>
+</div>
+
+<div class="callout green">
+  <strong>Why this project wins interviews:</strong> Most AI candidates build chatbots. You built something that runs inside an actual enterprise CRM workflow, uses real Salesforce events, processes through AWS, and produces actions a sales team uses the next morning. That gap is what gets you hired.
+</div>
+</div>`
+  }
+];
+
+const FLASHCARDS = [
+  { deck: 0, q: 'What is the purpose of a "hot aisle" in a data center?', a: 'To collect exhaust air blown out the back of servers and route it to cooling units. Keeping hot and cold air separate (containment) dramatically improves efficiency.' },
+  { deck: 0, q: 'Why is Northern Virginia (Ashburn) the world\'s largest data center hub?', a: 'Cheap power from the mid-Atlantic grid, convergence of undersea fiber cables, proximity to government clients in DC, and historical network infrastructure investment.' },
+  { deck: 0, q: 'What happens if the power grid fails in a Tier 3 data center?', a: 'UPS (Uninterruptible Power Supply) kicks in instantly, then diesel generators start within ~30 seconds. Power is double-redundant so servers never go down.' },
+  { deck: 1, q: 'Why do AI workloads use GPUs instead of CPUs?', a: 'CPUs have ~64 powerful cores for sequential tasks. GPUs have thousands of smaller cores that perform the same operation (matrix math) millions of times simultaneously — which is exactly what AI inference requires.' },
+  { deck: 1, q: 'What is HBM3 and why does it matter for AI?', a: 'High Bandwidth Memory 3 — memory stacked directly on the GPU chip. Gives ~3 TB/s bandwidth vs ~50 GB/s for standard RAM. Data doesn\'t have to travel — it\'s physically on the chip.' },
+  { deck: 1, q: 'What do NVLink bridges do between H100 chips?', a: 'They connect GPUs at 900 GB/s so all 8 chips can share each other\'s memory as if it were local. 8 × 80GB = 640GB treated as one unified pool — allowing models larger than any single chip.' },
+  { deck: 1, q: 'What was DeepSeek\'s key technical innovation that shocked the market?', a: 'Multi-head Latent Attention (MLA) — compresses the KV cache, dramatically reducing GPU memory requirements during inference. This enabled training at a fraction of the cost previously assumed necessary.' },
+  { deck: 2, q: 'What happens at the CDN edge node during a prompt request?', a: 'TLS termination — the HTTPS encryption handshake. The message was encrypted on your device, and this edge server decrypts it. Also handles initial routing decisions before passing inward.' },
+  { deck: 2, q: 'Why does Claude respond token by token rather than sending the full response at once?', a: 'Streaming — each token is sent the moment the GPU predicts it. This makes responses feel faster because you start reading immediately rather than waiting for the full output.' },
+  { deck: 2, q: 'Why are model weights always kept loaded in GPU memory?', a: 'Loading weights (hundreds of GB) from disk would take seconds per request. By keeping them resident in GPU memory at all times, inference can start immediately for any incoming request.' },
+  { deck: 3, q: 'What is a token in the context of LLMs?', a: 'A unit of text corresponding to a vocabulary entry — roughly ¾ of a word on average. Common words are one token; rare or technical terms are split into multiple sub-word pieces.' },
+  { deck: 3, q: 'Why does "SOQL" likely cost more tokens than "the"?', a: 'The tokenizer vocabulary was built from training data. "The" is common enough to have its own single token. "SOQL" is rare, so it gets split into sub-word pieces (SO + QL = 2 tokens).' },
+  { deck: 3, q: 'What is a context window?', a: 'The maximum amount of text (measured in tokens) Claude can "see" at once. Claude supports up to 200K tokens (~150K words). Everything in the conversation counts against this limit.' },
+  { deck: 4, q: 'In Pattern 4 (tool use), which system actually queries Salesforce?', a: 'Your middleware. Claude only outputs a structured tool call request — it has no network access to Salesforce. Your code intercepts the call, runs SOQL, and returns only what you allow.' },
+  { deck: 4, q: 'What makes the tool definition a compliance document?', a: 'It specifies exactly what data fields can be returned — in code. If get_case_summary() is defined to return only counts and dates, no PII can come back even if a user asks for it. Auditable by regulators.' },
+  { deck: 4, q: 'What is the key difference between Pattern 2 and Pattern 4?', a: 'Pattern 2: middleware fetches data and passes a safe summary to Claude in the prompt. Pattern 4: Claude never sees any data in the prompt — it outputs a tool call, your system queries, only the result comes back.' },
+  { deck: 5, q: 'What is the role of the supervisor agent in a hierarchical multi-agent system?', a: 'It receives the task, decides which specialist agents to delegate to and in what order, and aggregates results. It does NOT call an LLM for routing — it uses deterministic Python rules to keep things fast and predictable.' },
+  { deck: 5, q: 'Why does the supervisor use Python rules instead of an LLM to decide routing?', a: 'Routing is a logic problem, not a language problem. "Is the title senior? Is the company large?" is a few if-statements. Using GPT-4o for this wastes tokens, adds latency, and introduces unpredictability. Save LLM calls for tasks that need language understanding.' },
+  { deck: 5, q: 'How does LangGraph achieve parallel agent execution?', a: 'When a conditional edge function returns a list with two node names, LangGraph spawns both as concurrent asyncio coroutines. Both run simultaneously, and LangGraph waits for both to complete before moving to the next step.' },
+  { deck: 5, q: 'Why must graph.compile() be called at Lambda module level, not inside the handler?', a: 'Compiling the graph takes ~200ms. Doing it at module level means it runs once at Lambda cold start. Warm invocations reuse the already-compiled graph. Doing it inside the handler adds 200ms to every single request.' },
+  { deck: 5, q: 'What Salesforce mechanism triggers the AWS Lambda in real time?', a: 'A Platform Event published by an Apex trigger on Lead insert. AWS EventBridge has a native Salesforce partner integration — no polling needed. The event arrives at Lambda within milliseconds of the Apex trigger firing.' },
+  { deck: 5, q: 'What does the Salesforce Flow do after the Lambda writes back AI fields?', a: 'It fires automatically on Lead update when AI_Tier__c changes. Hot → assigns a Senior SDR and sends a Slack alert. Warm → enrolls the lead in a nurture sequence. Cold → sets Lead status to Unqualified. All no-code in Flow Builder.' },
+];
+
+// ═══════════════════════════════════
+//  STATE
+// ═══════════════════════════════════
+let state = JSON.parse(localStorage.getItem('llm-course-state') || 'null') || {
+  completed: [],
+  xp: 0,
+  quizzesPassed: 0,
+  streak: 0,
+  lastVisit: null,
+  fcResults: {}
+};
+
+let currentLesson = 0;
+let currentView = 'dashboard';
+let fcDeck = 'all';
+let fcDeckCards = [];
+let fcIndex = 0;
+let fcFlipped = false;
+let quizzesAnswered = {};
+
+function saveState() {
+  localStorage.setItem('llm-course-state', JSON.stringify(state));
+}
+
+// ═══════════════════════════════════
+//  STREAK
+// ═══════════════════════════════════
+function updateStreak() {
+  const today = new Date().toDateString();
+  if (state.lastVisit !== today) {
+    const yesterday = new Date(Date.now() - 86400000).toDateString();
+    if (state.lastVisit === yesterday) {
+      state.streak = (state.streak || 0) + 1;
+    } else if (state.lastVisit !== today) {
+      state.streak = 1;
+    }
+    state.lastVisit = today;
+    saveState();
+  }
+  document.getElementById('streak-count').textContent = state.streak;
+}
+
+// ═══════════════════════════════════
+//  XP
+// ═══════════════════════════════════
+function updateXPBar() {
+  const max = 500;
+  const pct = Math.min(100, (state.xp / max) * 100);
+  document.getElementById('xp-fill').style.width = pct + '%';
+  document.getElementById('xp-num').textContent = state.xp + ' / ' + max;
+}
+
+function awardXP(amount, label) {
+  state.xp += amount;
+  saveState();
+  updateXPBar();
+  updateDashStats();
+  const pop = document.createElement('div');
+  pop.className = 'xp-pop';
+  pop.textContent = '+' + amount + ' XP' + (label ? ' · ' + label : '');
+  document.body.appendChild(pop);
+  setTimeout(() => pop.remove(), 2000);
+}
+
+// ═══════════════════════════════════
+//  VIEWS
+// ═══════════════════════════════════
+function showView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  currentView = name;
+  if (name === 'dashboard') updateDashStats();
+  if (name === 'flashcard') initFlashcards();
+  if (name === 'notes') renderNotes();
+}
+
+// ═══════════════════════════════════
+//  DASHBOARD
+// ═══════════════════════════════════
+function updateDashStats() {
+  document.getElementById('dash-completed').textContent = state.completed.length;
+  document.getElementById('dash-xp').textContent = state.xp;
+  document.getElementById('dash-quizzes').textContent = state.quizzesPassed;
+  const allNotes = JSON.parse(localStorage.getItem('llm-notes') || '[]');
+  document.getElementById('dash-notes').textContent = allNotes.length;
+
+  // lesson card statuses
+  LESSONS.forEach((l, i) => {
+    const el = document.getElementById('lc-status-' + i);
+    if (el) {
+      if (state.completed.includes(i)) {
+        el.textContent = '✓ Completed';
+        el.className = 'lc-status done';
+      } else {
+        el.textContent = 'Not started';
+        el.className = 'lc-status';
+      }
+    }
+  });
+
+  // sidebar icons
+  LESSONS.forEach((l, i) => {
+    const ic = document.getElementById('icon-' + i);
+    if (!ic) return;
+    if (state.completed.includes(i)) {
+      ic.className = 'lesson-icon done';
+      ic.textContent = '✓';
+    }
+  });
+
+  // overall progress
+  const pct = Math.round((state.completed.length / LESSONS.length) * 100);
+  document.getElementById('progress-pct').textContent = pct + '%';
+  document.getElementById('overall-fill').style.width = pct + '%';
+}
+
+// ═══════════════════════════════════
+//  LESSONS
+// ═══════════════════════════════════
+function goLesson(index) {
+  currentLesson = index;
+  quizzesAnswered = {};
+
+  // Update sidebar active state
+  document.querySelectorAll('.course-item').forEach((el, i) => {
+    el.classList.toggle('active', i === index);
+  });
+
+  const l = LESSONS[index];
+
+  // Progress bar
+  const pct = ((index + 1) / LESSONS.length) * 100;
+  document.getElementById('lesson-prog-fill').style.width = pct + '%';
+  document.getElementById('lesson-prog-label').textContent = 'Lesson ' + (index + 1) + ' of ' + LESSONS.length;
+
+  // Complete button state
+  const completeBtn = document.getElementById('complete-btn');
+  if (state.completed.includes(index)) {
+    completeBtn.textContent = '✓ Completed';
+    completeBtn.className = 'complete-btn done';
+  } else {
+    completeBtn.textContent = 'Mark complete ✓';
+    completeBtn.className = 'complete-btn';
+  }
+
+  // Build lesson body
+  const quiz = getQuizForLesson(index);
+  const body = document.getElementById('lesson-body');
+  body.innerHTML = `
+    <div class="lesson-eyebrow">${l.eyebrow}</div>
+    <h1 class="lesson-h1">${l.title}</h1>
+    <p class="lesson-tagline">${l.tagline}</p>
+    ${l.content}
+    ${quiz}
+    <div class="lesson-nav">
+      <button class="lesson-nav-btn ${index === 0 ? 'disabled' : ''}" onclick="goLesson(${index - 1})">← Previous</button>
+      <button class="lesson-nav-btn primary" onclick="goLesson(${Math.min(LESSONS.length - 1, index + 1)})">${index === LESSONS.length - 1 ? 'Back to dashboard' : 'Next lesson →'}</button>
+    </div>`;
+
+  showView('lesson');
+  body.scrollIntoView({ behavior: 'instant' });
+  window.scrollTo(0, 0);
+}
+
+function getQuizForLesson(lessonIndex) {
+  const quizzes = [
+    {
+      q: 'What is the purpose of alternating hot and cold aisles in a data center?',
+      opts: ['To organize racks by function', 'To separate cool intake air from hot exhaust air, improving cooling efficiency', 'To allow maintenance crews easier access', 'To separate GPU racks from storage racks'],
+      correct: 1,
+      explanation: 'Hot/cold aisle containment keeps cool air from mixing with hot exhaust. This dramatically improves cooling efficiency and reduces energy costs — a poorly designed facility can waste 30%+ of cooling capacity through air mixing.'
+    },
+    {
+      q: 'Why can\'t a standard CPU replace a GPU for running LLM inference?',
+      opts: ['CPUs don\'t support floating point math', 'GPUs have much higher clock speeds', 'GPUs have thousands of cores optimized for parallel matrix math — exactly what LLM inference requires', 'CPUs don\'t have enough memory bandwidth'],
+      correct: 2,
+      explanation: 'LLM inference is fundamentally matrix multiplication done billions of times. CPUs have powerful but few cores (sequential). GPUs have thousands of smaller cores doing the same op in parallel. The parallelism wins by orders of magnitude for this workload.'
+    },
+    {
+      q: 'A counselor in Arcola VA sends a message to Claude. What is the most likely first physical destination?',
+      opts: ['A data center in California', 'An Anthropic office server', 'A CDN edge node in Ashburn VA, ~10 miles away', 'The nearest cell tower'],
+      correct: 2,
+      explanation: 'Northern Virginia (Ashburn) is the world\'s largest data center market. For users in Arcola VA, CDN edge nodes are extremely close — often within 5–15 miles. This is why latency from that area to Claude is very low.'
+    },
+    {
+      q: 'A Salesforce field called "AgentforceCustomerSuccessScore" likely uses how many tokens compared to "yes"?',
+      opts: ['The same — token count is based on character count', 'Fewer — shorter words always have fewer tokens', 'More — uncommon camelCase technical strings often get split into many sub-word tokens', 'Exactly twice as many'],
+      correct: 2,
+      explanation: 'The tokenizer vocabulary is built from training data frequency. "yes" is extremely common = 1 token. "AgentforceCustomerSuccessScore" is a novel compound word the tokenizer has never seen = gets split into many pieces (Agent, force, Customer, Success, Score, etc.) = many more tokens and higher API cost.'
+    },
+    {
+      q: 'In a tool-use (Pattern 4) architecture, what does Claude actually see about a client\'s case record?',
+      opts: ['The full Salesforce record including all fields', 'Nothing — Claude never receives any case data', 'Only the safe aggregate result returned by your tool (e.g., counts and dates)', 'The record minus only the SSN field'],
+      correct: 2,
+      explanation: 'Claude outputs a tool call request, your middleware runs the actual SOQL query, and only the permitted fields (e.g., open_count, overdue_count) come back. Claude never sees the raw record — it only sees the result your code chose to return. The tool definition is the hard compliance wall.'
+    }
+  ];
+  const qz = quizzes[lessonIndex];
+  const qid = 'lq-' + lessonIndex;
+  return `
+<div class="quiz-block">
+  <div class="quiz-label">Knowledge check</div>
+  <div class="quiz-q">${qz.q}</div>
+  <div class="q-opts" id="${qid}-opts">
+    ${qz.opts.map((o, i) => `<button class="q-opt" onclick="lessonAnswer('${qid}',this,${i === qz.correct},'${lessonIndex}')">${o}</button>`).join('')}
+  </div>
+  <div class="q-feedback correct" id="${qid}-correct">${qz.explanation}</div>
+  <div class="q-feedback wrong" id="${qid}-wrong">Not quite — ${qz.explanation}</div>
+</div>`;
+}
+
+function lessonAnswer(qid, btn, correct, lessonIndex) {
+  if (quizzesAnswered[qid]) return;
+  quizzesAnswered[qid] = true;
+  const opts = btn.closest('.q-opts');
+  opts.querySelectorAll('.q-opt').forEach(b => b.disabled = true);
+  btn.classList.add(correct ? 'correct' : 'wrong');
+  document.getElementById(qid + '-correct').classList.toggle('show', correct);
+  document.getElementById(qid + '-wrong').classList.toggle('show', !correct);
+  if (correct) {
+    state.quizzesPassed++;
+    saveState();
+    awardXP(25, 'Quiz correct');
+  }
+}
+
+function completeLesson() {
+  const btn = document.getElementById('complete-btn');
+  if (btn.classList.contains('done')) return;
+  if (!state.completed.includes(currentLesson)) {
+    state.completed.push(currentLesson);
+    awardXP(LESSONS[currentLesson].xp, LESSONS[currentLesson].title + ' complete');
+    saveState();
+    updateDashStats();
+  }
+  btn.textContent = '✓ Completed';
+  btn.className = 'complete-btn done';
+
+  // Update sidebar icon
+  const ic = document.getElementById('icon-' + currentLesson);
+  if (ic) { ic.className = 'lesson-icon done'; ic.textContent = '✓'; }
+}
+
+// ═══════════════════════════════════
+//  FLASHCARDS
+// ═══════════════════════════════════
+function setDeck(deckId, btn) {
+  fcDeck = deckId;
+  document.querySelectorAll('.deck-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  initFlashcards();
+}
+
+function initFlashcards() {
+  fcDeckCards = fcDeck === 'all' ? [...FLASHCARDS] : FLASHCARDS.filter(c => c.deck === fcDeck);
+  fcIndex = 0;
+  fcFlipped = false;
+  shuffle(fcDeckCards);
+  renderCard();
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+}
+
+function renderCard() {
+  if (!fcDeckCards.length) return;
+  const card = fcDeckCards[fcIndex];
+  document.getElementById('fc-q').textContent = card.q;
+  document.getElementById('fc-a').textContent = card.a;
+  document.getElementById('fc-counter').textContent = 'Card ' + (fcIndex + 1) + ' of ' + fcDeckCards.length;
+  document.getElementById('flashcard').classList.remove('flipped');
+  document.getElementById('fc-actions').style.display = 'none';
+  document.getElementById('fc-next-hint').style.display = 'block';
+  fcFlipped = false;
+
+  // dots
+  const dots = document.getElementById('fc-dots');
+  dots.innerHTML = fcDeckCards.map((_, i) => `<div class="fc-dot ${i < fcIndex ? 'done' : i === fcIndex ? 'current' : ''}"></div>`).join('');
+  document.getElementById('fc-hint').textContent = 'Click card to reveal answer';
+}
+
+function flipCard() {
+  if (fcFlipped) return;
+  fcFlipped = true;
+  document.getElementById('flashcard').classList.add('flipped');
+  document.getElementById('fc-actions').style.display = 'flex';
+  document.getElementById('fc-next-hint').style.display = 'none';
+  document.getElementById('fc-hint').textContent = '';
+}
+
+function rateCard(rating) {
+  if (rating === 'good' || rating === 'easy') {
+    awardXP(5, 'Flashcard');
+  }
+  fcIndex = (fcIndex + 1) % fcDeckCards.length;
+  renderCard();
+}
+
+// ═══════════════════════════════════
+//  NOTES
+// ═══════════════════════════════════
+function saveNote() {
+  const ta = document.getElementById('notes-ta');
+  const topic = document.getElementById('notes-topic-select').value;
+  const text = ta.value.trim();
+  if (!text) return;
+  const notes = JSON.parse(localStorage.getItem('llm-notes') || '[]');
+  notes.unshift({ text, topic, time: new Date().toLocaleString() });
+  localStorage.setItem('llm-notes', JSON.stringify(notes));
+  ta.value = '';
+  renderNotes();
+  updateDashStats();
+  awardXP(10, 'Note saved');
+}
+
+function deleteNote(index) {
+  const notes = JSON.parse(localStorage.getItem('llm-notes') || '[]');
+  notes.splice(index, 1);
+  localStorage.setItem('llm-notes', JSON.stringify(notes));
+  renderNotes();
+  updateDashStats();
+}
+
+function renderNotes() {
+  const notes = JSON.parse(localStorage.getItem('llm-notes') || '[]');
+  const list = document.getElementById('notes-list');
+  if (!notes.length) {
+    list.innerHTML = '<p style="color:var(--muted);font-size:13px">No notes yet. Write your first one above.</p>';
+    return;
+  }
+  list.innerHTML = notes.map((n, i) => `
+    <div class="saved-note-item">
+      <div class="saved-note-topic">${n.topic}</div>
+      <div class="saved-note-text">${n.text.replace(/\n/g,'<br>')}</div>
+      <div class="saved-note-time">${n.time}</div>
+      <button class="del-note" onclick="deleteNote(${i})" title="Delete">✕</button>
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════
+//  INIT
+// ═══════════════════════════════════
+updateStreak();
+updateXPBar();
+updateDashStats();
+initFlashcards();
+renderNotes();
+</script>
+</body>
+</html>
